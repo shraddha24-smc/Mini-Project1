@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ExpenseFlow - Expense Tracker Demo</title>
+  
+  <!-- Manifest -->
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- HTML2PDF CDN for PDF Statement generation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+              sidebar: '#0c162c',
+              sidebarHover: '#162340',
+              accent: '#3b82f6',
+              accentHover: '#2563eb'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- External Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-[#f8fafc] dark:bg-[#0b1120] text-slate-800 dark:text-slate-100 antialiased overflow-x-hidden selection:bg-blue-600 selection:text-white transition-colors duration-200">
+
+  <div class="flex h-screen overflow-hidden">
+    
+    <!-- SIDEBAR NAV -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-64 bg-[#0c162c] text-slate-300 flex flex-col justify-between transition-transform duration-300 ease-in-out md:translate-x-0 -translate-x-full md:static md:inset-0 shadow-2xl border-r border-[#192744]">
+      <div class="overflow-y-auto">
+        <!-- Logo -->
+        <div class="flex items-center gap-3 px-6 py-5 border-b border-[#18243e]">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white shadow-md shadow-blue-500/30">
+            <i data-lucide="wallet" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h1 class="font-bold text-white tracking-tight text-lg leading-tight">ExpenseFlow</h1>
+            <div class="flex items-center gap-1.5 mt-0.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <p class="text-[10px] text-blue-300 font-medium">Expense Tracker Demo</p>
+            </div>
+          </div>
+          <button onclick="toggleSidebar()" class="md:hidden ml-auto p-1.5 text-slate-400 hover:text-white">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <!-- Navigation Menu -->
+        <nav class="px-3 py-5 space-y-1">
+          <button onclick="switchView('dashboard')" id="nav-dashboard" class="nav-item w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all text-white bg-blue-600/20 border border-blue-500/30">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 text-blue-400"></i>
+            <span>Dashboard</span>
+          </button>
+          
+          <button onclick="switchView('transactions')" id="nav-transactions" class="nav-item w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800/40 transition-all">
+            <i data-lucide="receipt" class="w-4 h-4"></i>
+            <span>Transactions</span>
+          </button>
+
+          <button onclick="switchView('budgets')" id="nav-budgets" class="nav-item w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800/40 transition-all">
+            <i data-lucide="pie-chart" class="w-4 h-4"></i>
+            <span>Budgets & Burn Rate</span>
+          </button>
+
+          <button onclick="switchView('analytics')" id="nav-analytics" class="nav-item w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800/40 transition-all">
+            <i data-lucide="trending-up" class="w-4 h-4"></i>
+            <span>Analytics</span>
+          </button>
+
+          <button onclick="switchView('recurring')" id="nav-recurring" class="nav-item w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800/40 transition-all">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+            <span>Recurring Payments</span>
+          </button>
+
+          <button onclick="switchView('splitwise')" id="nav-splitwise" class="nav-item w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800/40 transition-all">
+            <i data-lucide="users" class="w-4 h-4"></i>
+            <span class="flex-1 text-left">Bill Splits</span>
+            <span class="text-[9px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded font-mono">NEW</span>
+          </button>
+
+          <button onclick="switchView('categories')" id="nav-categories" class="nav-item w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800/40 transition-all">
+            <i data-lucide="tags" class="w-4 h-4"></i>
+            <span>Categories</span>
+          </button>
+
+        </nav>
+      </div>
+
+      <!-- Sidebar Footer User Card -->
+      <div class="p-4 border-t border-[#18243e] space-y-3">
+        <div class="flex items-center justify-between text-xs text-slate-400 px-1">
+          <span class="flex items-center gap-1.5"><i data-lucide="sun-moon" class="w-3.5 h-3.5"></i> Dark / Light</span>
+          <button onclick="toggleTheme()" class="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800" title="Toggle Dark/Light Mode" aria-label="Toggle dark or light theme">
+            <i id="themeIcon" data-lucide="sun" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-500 text-white flex items-center justify-center font-bold text-xs ring-2 ring-slate-700" id="sidebarAvatar">
+              DU
+            </div>
+            <div class="truncate">
+              <p class="text-xs font-semibold text-white tracking-wide" id="sidebar-user-name">Demo User</p>
+              <p class="text-[10px] text-slate-400 truncate" id="sidebar-user-email">Single-user demo</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN APP WRAPPER -->
+    <div class="flex-1 flex flex-col h-screen overflow-hidden">
+      
+      <header class="bg-white dark:bg-[#0f172a] border-b border-slate-200 dark:border-slate-800 px-6 py-3 flex items-center justify-between z-20 sticky top-0 transition-colors">
+        <div class="flex items-center gap-3">
+          <button onclick="toggleSidebar()" class="md:hidden p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          
+          <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400"></i>
+            <span id="currentDateDisplay" class="font-medium hidden sm:inline">Current date</span>
+          </div>
+
+          <div class="relative inline-block text-left ml-2">
+            <select id="currencySelector" onchange="changeCurrency(this.value)" class="bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs rounded-lg px-2.5 py-1 font-semibold outline-none cursor-pointer">
+              <option value="INR" selected>INR (₹)</option>
+              <option value="USD">USD ($)</option>
+              <option value="EUR">EUR (€)</option>
+              <option value="GBP">GBP (£)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5 sm:gap-3">
+          <button onclick="openSmsParserModal()" class="hidden md:inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 rounded-lg text-xs font-semibold hover:bg-indigo-100 transition-colors">
+            <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
+            <span>Parse Bank SMS</span>
+          </button>
+
+          <div class="relative hidden sm:block">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5"></i>
+            <input type="text" id="globalSearch" placeholder="Search (Press '/' to focus)" oninput="handleGlobalSearch(this.value)" class="pl-8 pr-4 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 w-44 lg:w-56 transition-all">
+          </div>
+
+          <button class="relative p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+            <i data-lucide="bell" class="w-4 h-4"></i>
+            <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-blue-600 rounded-full animate-ping"></span>
+            <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-blue-600 rounded-full"></span>
+          </button>
+
+          <div class="w-px h-6 bg-slate-200 dark:bg-slate-700"></div>
+
+          <button onclick="openExpenseModal()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-sm shadow-blue-500/30 transition-all active:scale-95">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Add</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6">
+
+        <!-- VIEW 1: DASHBOARD -->
+        <section id="view-dashboard" class="space-y-6 block">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Good afternoon, <span id="dash-greeting-name">Demo User</span></h2>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">Here's what's happening with your money today.</p>
+            </div>
+            
+            <div class="flex items-center gap-2 flex-wrap">
+              <button onclick="openTransferModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs rounded-xl hover:bg-slate-50 transition-all shadow-sm">
+                <i data-lucide="arrow-left-right" class="w-3.5 h-3.5 text-blue-500"></i>
+                <span>Transfer Money</span>
+              </button>
+              
+              <button onclick="openExpenseModal()" class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium text-xs sm:text-sm rounded-xl shadow-sm shadow-blue-500/20 transition-all duration-150 active:scale-95">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Add Expense</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Top Metric Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white dark:bg-[#111a2e] p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm relative overflow-hidden group hover:shadow-md transition-all">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Total Balance</span>
+                <span class="p-2 bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 rounded-xl"><i data-lucide="wallet" class="w-4 h-4"></i></span>
+              </div>
+              <div class="mt-3">
+                <span class="text-2xl font-bold text-slate-900 dark:text-white" id="card-total-balance">₹1,24,580</span>
+                <div class="flex items-center gap-1.5 mt-1 text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
+                  <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+                  <span>+12% from last month</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-white dark:bg-[#111a2e] p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm relative overflow-hidden group hover:shadow-md transition-all">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Income</span>
+                <span class="p-2 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 rounded-xl"><i data-lucide="trending-up" class="w-4 h-4"></i></span>
+              </div>
+              <div class="mt-3">
+                <span class="text-2xl font-bold text-slate-900 dark:text-white" id="card-total-income">₹85,000</span>
+                <div class="flex items-center gap-1.5 mt-1 text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
+                  <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+                  <span>+8% from last month</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-white dark:bg-[#111a2e] p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm relative overflow-hidden group hover:shadow-md transition-all">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Expenses</span>
+                <span class="p-2 bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 rounded-xl"><i data-lucide="credit-card" class="w-4 h-4"></i></span>
+              </div>
+              <div class="mt-3">
+                <span class="text-2xl font-bold text-slate-900 dark:text-white" id="card-total-expenses">₹42,350</span>
+                <div class="flex items-center gap-1.5 mt-1 text-[11px] text-rose-500 font-semibold">
+                  <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+                  <span>+3.4% from last month</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-white dark:bg-[#111a2e] p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm relative overflow-hidden group hover:shadow-md transition-all">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Savings</span>
+                <span class="p-2 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 rounded-xl"><i data-lucide="piggy-bank" class="w-4 h-4"></i></span>
+              </div>
+              <div class="mt-3">
+                <span class="text-2xl font-bold text-slate-900 dark:text-white" id="card-total-savings">₹42,650</span>
+                <div class="flex items-center gap-1.5 mt-1 text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
+                  <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+                  <span>+15.4% from last month</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Multi-Wallet Accounts Bar -->
+          <div class="bg-white dark:bg-[#111a2e] p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2">
+                <i data-lucide="landmark" class="w-4 h-4 text-blue-500"></i>
+                <h3 class="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wide">Accounts</h3>
+              </div>
+              <button onclick="openTransferModal()" class="text-xs text-blue-600 dark:text-blue-400 font-semibold hover:underline">Fast Transfer</button>
+            </div>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs" id="accountsSummaryBar"></div>
+          </div>
+
+          <!-- Charts Grid -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 bg-white dark:bg-[#111a2e] p-5 sm:p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h3 class="font-bold text-slate-900 dark:text-white text-sm sm:text-base">Spending Overview</h3>
+                  <p class="text-xs text-slate-400">Income and expenses over the last 6 months</p>
+                </div>
+                <div class="flex items-center gap-3 text-xs mr-2">
+                  <span class="flex items-center gap-1 text-slate-600 dark:text-slate-400"><span class="w-2.5 h-2.5 rounded-full bg-blue-500 inline-block"></span> Income</span>
+                  <span class="flex items-center gap-1 text-slate-600 dark:text-slate-400"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span> Expenses</span>
+                </div>
+              </div>
+              <div class="h-64 sm:h-72 w-full">
+                <canvas id="spendingOverviewChart"></canvas>
+              </div>
+            </div>
+
+            <div class="bg-white dark:bg-[#111a2e] p-5 sm:p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <div>
+                    <h3 class="font-bold text-slate-900 dark:text-white text-sm sm:text-base">Where your money goes</h3>
+                  <p class="text-xs text-slate-400">Category split for saved expenses</p>
+                  </div>
+                  <button class="text-slate-400 hover:text-slate-600"><i data-lucide="more-horizontal" class="w-4 h-4"></i></button>
+                </div>
+                <div class="h-44 w-full relative flex items-center justify-center my-2">
+                  <canvas id="donutCategoryChart"></canvas>
+                  <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                    <span class="text-xs text-slate-400 font-medium">Total</span>
+                    <span class="text-lg font-bold text-slate-800 dark:text-slate-200" id="donutCenterTotal">₹42.3k</span>
+                  </div>
+                </div>
+              </div>
+              <div class="space-y-2 mt-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs" id="dashDonutLegend"></div>
+            </div>
+          </div>
+
+          <!-- Recent Transactions Table -->
+          <div class="bg-white dark:bg-[#111a2e] rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+            <div class="p-5 flex items-center justify-between border-b border-slate-100 dark:border-slate-800">
+              <div>
+                <h3 class="font-bold text-slate-900 dark:text-white text-sm sm:text-base">Recent Transactions</h3>
+                <p class="text-xs text-slate-400">Your latest account activity</p>
+              </div>
+              <button onclick="switchView('transactions')" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1">
+                View all <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50/70 dark:bg-slate-800/40 text-slate-500 dark:text-slate-400 font-medium border-b border-slate-100 dark:border-slate-800">
+                  <tr>
+                    <th class="py-3 px-5">Transaction</th>
+                    <th class="py-3 px-5">Category</th>
+                    <th class="py-3 px-5">Date</th>
+                    <th class="py-3 px-5">Payment Method</th>
+                    <th class="py-3 px-5 text-right">Amount</th>
+                  </tr>
+                </thead>
+                <tbody id="dashRecentTransactionsTable" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: TRANSACTIONS -->
+        <section id="view-transactions" class="space-y-6 hidden">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Transactions</h2>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">Search, review, and manage every transaction in one place.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="generatePDFStatement()" class="inline-flex items-center gap-1.5 px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 text-slate-700 dark:text-slate-200 font-medium text-xs rounded-xl shadow-sm transition-all">
+                <i data-lucide="file-text" class="w-4 h-4 text-rose-500"></i>
+                <span>Download PDF</span>
+              </button>
+              <button onclick="exportToCSV()" class="inline-flex items-center gap-1.5 px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 text-slate-700 dark:text-slate-200 font-medium text-xs rounded-xl shadow-sm transition-all">
+                <i data-lucide="download" class="w-4 h-4 text-emerald-500"></i>
+                <span>Export CSV</span>
+              </button>
+              <button onclick="openExpenseModal()" class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium text-xs sm:text-sm rounded-xl shadow-sm shadow-blue-500/20 transition-all duration-150 active:scale-95">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Add Expense</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Transaction Summary Strip -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-white dark:bg-[#111a2e] p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+            <div class="px-2">
+              <span class="text-[11px] font-medium text-slate-400 uppercase">All transactions</span>
+              <p class="text-xl font-bold text-slate-900 dark:text-white mt-0.5" id="tx-stat-count">248</p>
+            </div>
+            <div class="px-2 border-l border-slate-100 dark:border-slate-800">
+              <span class="text-[11px] font-medium text-slate-400 uppercase">Money In</span>
+              <p class="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-0.5" id="tx-stat-income">₹97,500</p>
+            </div>
+            <div class="px-2 border-l border-slate-100 dark:border-slate-800">
+              <span class="text-[11px] font-medium text-slate-400 uppercase">Money Out</span>
+              <p class="text-xl font-bold text-rose-500 mt-0.5" id="tx-stat-expense">₹42,350</p>
+            </div>
+            <div class="px-2 border-l border-slate-100 dark:border-slate-800">
+              <span class="text-[11px] font-medium text-slate-400 uppercase">Net cash flow</span>
+              <p class="text-xl font-bold text-blue-600 dark:text-blue-400 mt-0.5" id="tx-stat-net">+₹55,150</p>
+            </div>
+          </div>
+
+          <!-- Filter & Search Strip -->
+          <div class="bg-white dark:bg-[#111a2e] p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+            <div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+              <div class="relative flex-1">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+                <input type="text" id="txTableSearch" placeholder="Search by merchant, note, tags..." oninput="filterTransactions()" class="w-full pl-9 pr-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="txFilterCategory" onchange="filterTransactions()" class="px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-600 dark:text-slate-300 font-medium outline-none">
+                  <option value="All">All categories</option>
+                  <option value="Food & Dining">Food & Dining</option>
+                  <option value="Shopping">Shopping</option>
+                  <option value="Transport">Transport</option>
+                  <option value="Bills & Utilities">Bills & Utilities</option>
+                  <option value="Entertainment">Entertainment</option>
+                  <option value="Healthcare">Healthcare</option>
+                  <option value="Transfers">Transfers (Internal)</option>
+                  <option value="Income">Income</option>
+                </select>
+
+                <select id="txFilterMethod" onchange="filterTransactions()" class="px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-600 dark:text-slate-300 font-medium outline-none">
+                  <option value="All">All accounts / methods</option>
+                  <option value="HDFC Salary Account">HDFC Salary Account</option>
+                  <option value="ICICI Credit Card">ICICI Credit Card</option>
+                  <option value="Google Pay / UPI">Google Pay / UPI</option>
+                  <option value="Cash Wallet">Cash Wallet</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between border-t border-slate-100 dark:border-slate-800 pt-3 flex-wrap gap-2">
+              <div class="flex items-center gap-2" id="txTypeTabs">
+                <button onclick="setTxTab('All')" class="tx-tab px-3 py-1 rounded-lg text-xs font-semibold bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400" data-type="All">All</button>
+                <button onclick="setTxTab('Income')" class="tx-tab px-3 py-1 rounded-lg text-xs font-semibold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" data-type="Income">Income</button>
+                <button onclick="setTxTab('Expense')" class="tx-tab px-3 py-1 rounded-lg text-xs font-semibold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" data-type="Expense">Expense</button>
+                <button onclick="setTxTab('Transfer')" class="tx-tab px-3 py-1 rounded-lg text-xs font-semibold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" data-type="Transfer">Transfers</button>
+                <button onclick="setTxTab('Pending')" class="tx-tab px-3 py-1 rounded-lg text-xs font-semibold text-amber-600 bg-amber-50 dark:bg-amber-950/60" data-type="Pending">Pending</button>
+              </div>
+              <div class="text-xs text-slate-500 flex items-center gap-1 font-medium cursor-pointer" onclick="toggleSortOrder()">
+                <span>Date sort</span>
+                <i data-lucide="arrow-down-up" class="w-3.5 h-3.5"></i>
+              </div>
+            </div>
+          </div>
+
+          <!-- Transactions Table -->
+          <div class="bg-white dark:bg-[#111a2e] rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden" id="printableTransactionArea">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50/70 dark:bg-slate-800/40 text-slate-500 dark:text-slate-400 font-medium border-b border-slate-100 dark:border-slate-800">
+                  <tr>
+                    <th class="py-3 px-5">Transaction</th>
+                    <th class="py-3 px-5">Category</th>
+                    <th class="py-3 px-5">Date</th>
+                    <th class="py-3 px-5">Payment / Wallet</th>
+                    <th class="py-3 px-5">Status</th>
+                    <th class="py-3 px-5 text-right">Amount</th>
+                    <th class="py-3 px-4 text-center">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="fullTransactionsTable" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+              </table>
+            </div>
+
+            <div class="px-5 py-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
+              <span id="txPaginationInfo">Showing all records</span>
+              <span class="text-[11px] text-slate-400" id="syncStatusText">Saved in this browser</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: BUDGETS & BURN RATE -->
+        <section id="view-budgets" class="space-y-6 hidden">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Budgets & Burn Rate</h2>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">Plan your monthly spending, track rollover caps, and preview month-end projections.</p>
+            </div>
+            <button onclick="openCreateBudgetModal()" class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium text-xs sm:text-sm rounded-xl shadow-sm shadow-blue-500/20 transition-all">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Create Budget</span>
+            </button>
+          </div>
+
+          <div class="bg-white dark:bg-[#111a2e] p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div class="flex items-center gap-5">
+              <div class="relative w-24 h-24 flex-shrink-0 flex items-center justify-center">
+                <svg class="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
+                  <path class="text-slate-100 dark:text-slate-800" stroke-width="3.5" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                  <path class="text-blue-600 stroke-current" stroke-width="3.5" stroke-dasharray="78, 100" stroke-linecap="round" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                </svg>
+                <div class="absolute flex flex-col items-center justify-center">
+                  <span class="text-lg font-bold text-slate-900 dark:text-white">78%</span>
+                  <span class="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">used</span>
+                </div>
+              </div>
+              
+              <div>
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wide" id="budgetMonthText">Monthly Cycle</span>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5" id="budgetDaysRemaining">—</p>
+                <div class="flex items-center gap-3 mt-2 text-xs">
+                  <span><strong>Total Budget Cap:</strong> <span id="budgetCapText">₹55,000</span></span>
+                  <span class="text-emerald-600 font-semibold" id="budgetRolloverText">₹0 rolled over</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-6 border-t md:border-t-0 md:border-l border-slate-100 dark:border-slate-800 pt-4 md:pt-0 md:pl-6 text-xs">
+              <div>
+                <span class="text-slate-400 font-medium">Actual Spent</span>
+                <p class="text-lg font-bold text-rose-500 mt-0.5" id="budgetActualSpentText">₹42,350</p>
+                <span class="text-[10px] text-slate-400" id="budgetCurrentDayText">Current day</span>
+              </div>
+              <div>
+                <span class="text-slate-400 font-medium">Safe Daily Burn Rate</span>
+                <p class="text-lg font-bold text-emerald-600 mt-0.5" id="budgetDailyAllowanceText">₹550/day</p>
+                <span class="text-[10px] text-emerald-600">available per remaining day</span>
+              </div>
+              <div>
+                <span class="text-slate-400 font-medium">Month-End Forecast</span>
+                <p class="text-lg font-bold text-amber-500 mt-0.5" id="budgetProjectedSpend">₹58,200</p>
+                <span class="text-[10px] text-slate-500 font-medium" id="budgetForecastNote">Based on current daily average</span>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-bold text-slate-900 dark:text-white text-base">Category Budgets</h3>
+              <span class="text-xs text-slate-400">Rollover values are entered manually</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" id="budgetsGridContainer"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: ANALYTICS -->
+        <section id="view-analytics" class="space-y-6 hidden">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Analytics & Intelligence</h2>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">Understand financial velocity, compare performance, and discover savings opportunities.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="generatePDFStatement()" class="inline-flex items-center gap-2 px-3.5 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-medium text-xs rounded-xl shadow-sm">
+                <i data-lucide="file-text" class="w-4 h-4 text-rose-500"></i>
+                <span>Download Report PDF</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white dark:bg-[#111a2e] p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+              <span class="text-xs font-semibold text-slate-400">Average daily spending</span>
+              <p class="text-2xl font-bold text-slate-900 dark:text-white mt-2" id="analyticsAvgDaily">₹1,412</p>
+              <p class="text-xs text-emerald-600 mt-1 font-medium">Average for the current month</p>
+            </div>
+
+            <div class="bg-white dark:bg-[#111a2e] p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+              <span class="text-xs font-semibold text-slate-400">Savings rate</span>
+              <p class="text-2xl font-bold text-slate-900 dark:text-white mt-2">50.2%</p>
+              <p class="text-xs text-emerald-600 mt-1 font-medium" id="analyticsSavingsRate">0%</p>
+            </div>
+
+            <div class="bg-white dark:bg-[#111a2e] p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+              <span class="text-xs font-semibold text-slate-400">Top category</span>
+              <p class="text-2xl font-bold text-slate-900 dark:text-white mt-2" id="analyticsTopCategory">—</p>
+              <p class="text-xs text-slate-500 mt-1 font-medium" id="analyticsTopCategoryShare">No expense data</p>
+            </div>
+
+            <div class="bg-white dark:bg-[#111a2e] p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+              <span class="text-xs font-semibold text-slate-400">Net Cash Flow</span>
+              <p class="text-2xl font-bold text-emerald-600 mt-2" id="analyticsNetFlow">₹0</p>
+              <p class="text-xs text-slate-500 mt-1 font-medium" id="analyticsNetFlowNote">Current month income minus expenses</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white dark:bg-[#111a2e] p-5 sm:p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+              <h3 class="font-bold text-slate-900 dark:text-white text-sm sm:text-base">Spending Velocity Trend</h3>
+              <p class="text-xs text-slate-400 mb-4">Daily expenses over the recent 14 days</p>
+              <div class="h-64 w-full">
+                <canvas id="spendingTrendsLineChart"></canvas>
+              </div>
+            </div>
+
+            <div class="bg-white dark:bg-[#111a2e] p-5 sm:p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+              <h3 class="font-bold text-slate-900 dark:text-white text-sm sm:text-base">Income vs Expenses Velocity</h3>
+              <p class="text-xs text-slate-400 mb-4">Comparison across past 6 months</p>
+              <div class="h-64 w-full">
+                <canvas id="incomeVsExpenseBarChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white dark:bg-[#111a2e] p-5 sm:p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+            <h3 class="font-bold text-slate-900 dark:text-white text-sm">Comprehensive Category Outflow</h3>
+            <div class="space-y-3" id="analyticsCategoryBars"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 5: RECURRING PAYMENTS -->
+        <section id="view-recurring" class="space-y-6 hidden">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Recurring Subscriptions & Bills</h2>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">Track due dates for subscriptions and bills. This screen does not send payments.</p>
+            </div>
+            <button onclick="openCreateRecurringModal()" class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium text-xs sm:text-sm rounded-xl shadow-sm shadow-blue-500/20 transition-all">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Add Recurring</span>
+            </button>
+          </div>
+
+          <div class="bg-white dark:bg-[#111a2e] rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5 space-y-3" id="recurringListContainer"></div>
+        </section>
+
+        <!-- VIEW 6: BILL SPLITS -->
+        <section id="view-splitwise" class="space-y-6 hidden">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Shared Bills & Friend Ledgers</h2>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">Split restaurant bills, rent, or group travel. Track who owes you and settle with 1 click.</p>
+            </div>
+            <button onclick="openSplitModal()" class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium text-xs sm:text-sm rounded-xl shadow-sm shadow-blue-500/20 transition-all">
+              <i data-lucide="user-plus" class="w-4 h-4"></i>
+              <span>Split New Bill</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-white dark:bg-[#111a2e] p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+              <span class="text-xs font-semibold text-slate-400">You are owed in total</span>
+              <p class="text-2xl font-bold text-emerald-600 mt-1" id="splitOwedTotal">₹4,250</p>
+              <p class="text-[11px] text-slate-400 mt-1">Across 3 friends</p>
+            </div>
+            <div class="bg-white dark:bg-[#111a2e] p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+              <span class="text-xs font-semibold text-slate-400">You owe others</span>
+              <p class="text-2xl font-bold text-rose-500 mt-1" id="splitOweTotal">₹0</p>
+              <p class="text-[11px] text-emerald-600 mt-1">All settled up!</p>
+            </div>
+            <div class="bg-white dark:bg-[#111a2e] p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+              <span class="text-xs font-semibold text-slate-400">Fast Action</span>
+              <button onclick="settleAllSplits()" class="mt-2 w-full py-2 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold rounded-xl hover:bg-emerald-100 transition-colors">
+                Mark All As Settled
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-white dark:bg-[#111a2e] rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5 space-y-3" id="splitListContainer"></div>
+        </section>
+
+        <!-- VIEW 7: CATEGORIES -->
+        <section id="view-categories" class="space-y-6 hidden">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Expense Categories</h2>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">Customize classification rules, color codes, and spend thresholds.</p>
+            </div>
+            <button onclick="openCreateCategoryModal()" class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium text-xs sm:text-sm rounded-xl shadow-sm shadow-blue-500/20 transition-all">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Add Category</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="categoriesGridContainer"></div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- MODALS -->
+  <div id="expenseModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-[#111a2e] rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 modal-enter">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+        <div>
+          <h3 class="font-bold text-slate-900 dark:text-white text-base">Add Expense</h3>
+          <p class="text-xs text-slate-400">Record a new flow with category & wallet tagging.</p>
+        </div>
+        <button onclick="closeExpenseModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+
+      <form id="expenseForm" onsubmit="handleSaveExpense(event)" class="mt-4 space-y-4">
+        <div class="grid grid-cols-2 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
+          <button type="button" id="btnTypeExpense" onclick="setExpenseType('Expense')" class="py-1.5 rounded-lg text-xs font-semibold text-rose-600 bg-white dark:bg-slate-700 shadow-sm">Expense</button>
+          <button type="button" id="btnTypeIncome" onclick="setExpenseType('Income')" class="py-1.5 rounded-lg text-xs font-medium text-slate-500">Income</button>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Amount</label>
+          <div class="relative">
+            <span class="absolute left-3.5 top-2.5 text-base font-bold text-slate-700 dark:text-slate-300" id="modalCurrencySymbol">₹</span>
+            <input type="number" id="modalAmount" required step="any" placeholder="1,240" class="w-full pl-8 pr-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-base font-bold text-slate-900 dark:text-white">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Merchant / Title</label>
+          <input type="text" id="modalMerchant" required placeholder="e.g. Zomato, Salary, Uber" class="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white">
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Category</label>
+            <select id="modalCategory" class="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-200">
+              <option value="Food & Dining">Food & Dining</option>
+              <option value="Shopping">Shopping</option>
+              <option value="Transport">Transport</option>
+              <option value="Bills & Utilities">Bills & Utilities</option>
+              <option value="Entertainment">Entertainment</option>
+              <option value="Healthcare">Healthcare</option>
+              <option value="Education">Education</option>
+              <option value="Income">Income / Salary</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Date</label>
+            <input type="date" id="modalDate" required class="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-200">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Payment Method / Account</label>
+          <select id="modalPaymentMethod" class="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-200">
+            <option value="HDFC Salary Account">HDFC Salary Account (₹78,400)</option>
+            <option value="ICICI Credit Card">ICICI Credit Card (Available: ₹1.4L)</option>
+            <option value="Google Pay / UPI">Google Pay / UPI (₹14,250)</option>
+            <option value="Cash Wallet">Cash Wallet (₹4,200)</option>
+          </select>
+        </div>
+
+        <div>
+            <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Receipt Entry Sample</label>
+          <div onclick="simulateOcrUpload()" class="border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-xl p-3 text-center bg-slate-50 dark:bg-slate-800/40 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer transition-colors">
+            <i data-lucide="scan" class="w-5 h-5 text-blue-500 mx-auto mb-1"></i>
+            <p class="text-xs text-slate-600 dark:text-slate-300 font-medium"><span class="text-blue-600 hover:underline">Fill sample receipt values</span></p>
+            <p class="text-[10px] text-slate-400">An OCR service is not connected in this project.</p>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-2">
+          <button type="button" onclick="closeExpenseModal()" class="px-4 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300">Cancel</button>
+          <button type="submit" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-sm">Save Expense</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="smsParserModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-[#111a2e] rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 modal-enter">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-600 flex items-center justify-center">
+            <i data-lucide="message-square" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-slate-900 dark:text-white text-base">Bank SMS / UPI Text Parser</h3>
+            <p class="text-xs text-slate-400">Basic text pattern matching; review the detected details before adding.</p>
+          </div>
+        </div>
+        <button onclick="closeSmsParserModal()" class="p-1 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+
+      <div class="mt-4 space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Paste SMS text</label>
+          <textarea id="smsInputText" rows="3" placeholder="Sent Rs.450.00 from HDFC Bank to SWIGGY on 01-10-26 via UPI Ref 83948..." class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white"></textarea>
+        </div>
+
+        <div class="flex gap-2">
+          <button onclick="loadSampleSms(1)" type="button" class="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 rounded-lg text-[11px] text-slate-600 dark:text-slate-300 hover:bg-slate-200">Sample: Swiggy UPI</button>
+          <button onclick="loadSampleSms(2)" type="button" class="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 rounded-lg text-[11px] text-slate-600 dark:text-slate-300 hover:bg-slate-200">Sample: Salary Credit</button>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeSmsParserModal()" class="px-4 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300">Cancel</button>
+          <button type="button" onclick="parseSmsAction()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold">Extract & Auto-Add</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="transferModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-[#111a2e] rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 modal-enter">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+        <h3 class="font-bold text-slate-900 dark:text-white text-base">Transfer Between Accounts</h3>
+        <button onclick="closeTransferModal()" class="p-1 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+
+      <form onsubmit="handleTransferSubmit(event)" class="mt-4 space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Transfer Amount</label>
+          <input type="number" id="transferAmount" required placeholder="5,000" class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-base font-bold text-slate-900 dark:text-white">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">From Account</label>
+            <select id="transferFrom" class="w-full px-2.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs">
+              <option value="HDFC Salary Account">HDFC Salary</option>
+              <option value="Google Pay / UPI">Google Pay / UPI</option>
+              <option value="Cash Wallet">Cash Wallet</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">To Account</label>
+            <select id="transferTo" class="w-full px-2.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs">
+              <option value="Cash Wallet">Cash Wallet (ATM)</option>
+              <option value="Google Pay / UPI">Google Pay / UPI</option>
+              <option value="ICICI Credit Card">ICICI Credit Card (Bill Pay)</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Note</label>
+          <input type="text" id="transferNote" placeholder="ATM cash withdrawal" class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs">
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeTransferModal()" class="px-4 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300">Cancel</button>
+          <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-semibold">Execute Transfer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="splitModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-[#111a2e] rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 modal-enter">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+        <h3 class="font-bold text-slate-900 dark:text-white text-base">Split Bill with Friends</h3>
+        <button onclick="closeSplitModal()" class="p-1 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+
+      <form onsubmit="handleSplitSubmit(event)" class="mt-4 space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Expense Description</label>
+          <input type="text" id="splitDesc" required placeholder="e.g. Goa Trip Villa Booking, Barbecue Dinner" class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Friend's Name</label>
+          <input type="text" id="splitFriend" required placeholder="e.g. Rahul Sharma" class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Amount They Owe You</label>
+          <input type="number" id="splitAmount" required placeholder="1,500" class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold">
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeSplitModal()" class="px-4 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300">Cancel</button>
+          <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-semibold">Log Debt</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toastMessage" class="fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none text-xs border border-slate-800">
+    <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toastText">Action completed</span>
+  </div>
+
+  <!-- External Script -->
+  <script src="app.js"></script>
+</body>
+</html>
